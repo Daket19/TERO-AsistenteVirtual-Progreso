@@ -12,7 +12,9 @@
       "Bash(wsl *)",
       "Bash(pip install *)",
       "Bash(python *)",
-      "Bash(python.exe *)"
+      "Bash(python.exe *)",
+      "Read(///wsl.localhost/Ubuntu/home/daket/tero/modules/**)",
+      "Read(///wsl.localhost/Ubuntu/home/daket/tero/config/**)"
     ]
   }
 }
