@@ -21,4 +21,6 @@ def ask_tero(message: str) -> str:
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": message}],
     )
+    if not response.content:
+        return "(Sin respuesta de la API)"
     return response.content[0].text

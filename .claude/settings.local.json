@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(claude-api)",
+      "Read(///wsl.localhost/Ubuntu/home/daket/tero/**)",
+      "Bash(git config *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Read(///wsl.localhost/Ubuntu/home/daket/tero/core/**)",
+      "Bash(venv/bin/pip install *)",
+      "Read(///wsl.localhost/Ubuntu/home/daket/tero/venv/**)",
+      "Bash(wsl *)",
+      "Bash(pip install *)",
+      "Bash(python *)",
+      "Bash(python.exe *)"
+    ]
+  }
+}
