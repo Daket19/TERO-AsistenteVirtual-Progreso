@@ -16,21 +16,28 @@ def speak(text: str) -> None:
     if not text or not text.strip():
         return
 
-    tts = gTTS(text=text, lang="es")
-
-    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
-        tmp_path = f.name
-
     try:
-        tts.save(tmp_path)
-        _ensure_mixer()
-        pygame.mixer.music.load(tmp_path)
-        pygame.mixer.music.play()
-        while pygame.mixer.music.get_busy():
-            pygame.time.wait(50)
-    finally:
-        pygame.mixer.music.unload()
-        os.remove(tmp_path)
+        tts = gTTS(text=text, lang="es")
+
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
+            tmp_path = f.name
+
+        try:
+            tts.save(tmp_path)
+            _ensure_mixer()
+            pygame.mixer.music.load(tmp_path)
+            pygame.mixer.music.play()
+            deadline = pygame.time.get_ticks() + 60_000  # máximo 60 s
+            while pygame.mixer.music.get_busy():
+                if pygame.time.get_ticks() > deadline:
+                    pygame.mixer.music.stop()
+                    break
+                pygame.time.wait(50)
+        finally:
+            pygame.mixer.music.unload()
+            os.remove(tmp_path)
+    except Exception:
+        pass  # TTS no debe congelar el loop principal
 
 
 if __name__ == "__main__":

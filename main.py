@@ -59,7 +59,10 @@ def main():
             print("TERO: Hasta luego.")
             break
 
-        respuesta = ask_tero(texto)
+        try:
+            respuesta = ask_tero(texto)
+        except Exception as e:
+            respuesta = f"Hubo un error: {e}"
         print(f"TERO: {respuesta}\n")
         speak(respuesta)
 
