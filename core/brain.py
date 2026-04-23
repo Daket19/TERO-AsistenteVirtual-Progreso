@@ -93,6 +93,60 @@ _REFRESH_APPS_RE = re.compile(
 )
 
 
+# ── estudio / búsqueda ───────────────────────────────────────────────────────
+
+_SEARCH_RE = re.compile(
+    r"\b(busca(?:me)?|buscar|encuentra(?:me)?|busca\s+en\s+(?:internet|la\s+web|google))\b",
+    re.I,
+)
+_EXPLAIN_RE = re.compile(
+    r"\b(qu[eé]\s+es|explic[aá](?:me)?|explicar|define|definir|"
+    r"qu[eé]\s+significa|c[oó]mo\s+funciona|qu[eé]\s+son)\b",
+    re.I,
+)
+_QUIZ_RE = re.compile(
+    r"\b(h[aá]z(?:me)?\s+(?:un\s+)?quiz(?:\s+sobre)?|"
+    r"quiz(?:\s+sobre)?|"
+    r"pr[eé]gunta(?:s|me)?\s+sobre|"
+    r"pon(?:me)?\s+(?:un\s+)?(?:examen|test)(?:\s+sobre)?|"
+    r"pr[uú][eé]b[aá]me(?:\s+sobre)?|"
+    r"test(?:\s+sobre)?)\b",
+    re.I,
+)
+_STOPWORDS_STUDY = re.compile(
+    r"\b(el|la|los|las|un|una|sobre|acerca\s+de|del?|lo\s+que\s+es|"
+    r"me\s+puedes|puedes|por\s+favor|porfavor|en\s+internet|en\s+la\s+web)\b",
+    re.I,
+)
+
+
+def _extract_subject(text: str, trigger: re.Pattern) -> str:
+    subject = trigger.sub("", text).strip(" .¿?¡!")
+    subject = _STOPWORDS_STUDY.sub("", subject).strip()
+    return re.sub(r"\s+", " ", subject).strip()
+
+
+def _handle_study(text: str) -> str | None:
+    from modules.study import buscar_web, explicar_concepto, hacer_quiz
+
+    if _QUIZ_RE.search(text):
+        tema = _extract_subject(text, _QUIZ_RE)
+        if tema:
+            return hacer_quiz(tema)
+
+    if _EXPLAIN_RE.search(text):
+        concepto = _extract_subject(text, _EXPLAIN_RE)
+        if concepto:
+            return explicar_concepto(concepto)
+
+    if _SEARCH_RE.search(text):
+        query = _extract_subject(text, _SEARCH_RE)
+        if query:
+            return buscar_web(query)
+
+    return None
+
+
 def _handle_pc(text: str) -> str | None:
     from modules.pc_ctrl import open_app, open_url, close_app, get_system_info, format_system_info, refresh_apps
 
@@ -133,7 +187,11 @@ def ask_tero(message: str) -> str:
     if result is None:
         result = _handle_pc(message)
 
-    # 3. Llamada a Claude con contexto de agenda si aplica
+    # 3. Estudio / búsqueda web
+    if result is None:
+        result = _handle_study(message)
+
+    # 4. Llamada a Claude con contexto de agenda si aplica
     if result is None:
         system = SYSTEM_PROMPT
         if _needs_agenda(message):
