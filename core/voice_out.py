@@ -1,43 +1,65 @@
+import asyncio
+import os
 import sys
 import tempfile
-import os
+import time
 
-from gtts import gTTS
+import edge_tts
 import pygame
 
+VOICE = "es-ES-AlvaroNeural"
 
-def _ensure_mixer():
-    if not pygame.mixer.get_init():
-        pygame.mixer.init()
+
+async def _synthesize(text: str, path: str) -> None:
+    communicate = edge_tts.Communicate(text, VOICE)
+    await communicate.save(path)
 
 
 def speak(text: str) -> None:
-    """Convierte texto a voz con gTTS y lo reproduce con pygame."""
+    """Convierte texto a voz con edge-tts y lo reproduce con pygame."""
     if not text or not text.strip():
         return
 
+    tmp_path = None
     try:
-        tts = gTTS(text=text, lang="es")
-
         with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
             tmp_path = f.name
 
+        # Loop propio: no colisiona con ningún event loop externo que esté corriendo
+        loop = asyncio.new_event_loop()
         try:
-            tts.save(tmp_path)
-            _ensure_mixer()
-            pygame.mixer.music.load(tmp_path)
-            pygame.mixer.music.play()
-            deadline = pygame.time.get_ticks() + 60_000  # máximo 60 s
-            while pygame.mixer.music.get_busy():
-                if pygame.time.get_ticks() > deadline:
-                    pygame.mixer.music.stop()
-                    break
-                pygame.time.wait(50)
+            loop.run_until_complete(_synthesize(text, tmp_path))
         finally:
-            pygame.mixer.music.unload()
-            os.remove(tmp_path)
+            loop.close()
+
+        # Inicializar el mixer siempre desde cero (quit() lo limpia al final)
+        pygame.mixer.init()
+        pygame.mixer.music.load(tmp_path)
+        pygame.mixer.music.play()
+
+        # time.sleep en lugar de pygame.time: no requiere pygame.init() completo
+        deadline = time.monotonic() + 60
+        while pygame.mixer.music.get_busy():
+            if time.monotonic() > deadline:
+                pygame.mixer.music.stop()
+                break
+            time.sleep(0.05)
+
     except Exception:
-        pass  # TTS no debe congelar el loop principal
+        pass
+    finally:
+        # Limpiar el mixer por completo para que el próximo speak() empiece limpio
+        try:
+            pygame.mixer.music.stop()
+            pygame.mixer.music.unload()
+            pygame.mixer.quit()
+        except Exception:
+            pass
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

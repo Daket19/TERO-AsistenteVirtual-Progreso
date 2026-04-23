@@ -85,10 +85,19 @@ _SYSINFO_RE = re.compile(
     r"\b(hora|cpu|ram|memoria|bateria|batería|sistema|rendimiento|que\s+hora|qu[eé]\s+hora|battery|memory)\b",
     re.I,
 )
+_REFRESH_APPS_RE = re.compile(
+    r"\b(actualiza|escanea|escanear|actualizar|refresca|refrescar)\b.{0,20}\b(apps?|programas?|aplicaciones?)\b"
+    r"|\bescanea\s+(mis\s+)?programas?\b"
+    r"|\bactualiza\s+(tus?\s+)?apps?\b",
+    re.I,
+)
 
 
 def _handle_pc(text: str) -> str | None:
-    from modules.pc_ctrl import open_app, open_url, close_app, get_system_info, format_system_info
+    from modules.pc_ctrl import open_app, open_url, close_app, get_system_info, format_system_info, refresh_apps
+
+    if _REFRESH_APPS_RE.search(text):
+        return refresh_apps()
 
     if _SYSINFO_RE.search(text):
         return format_system_info(get_system_info())
